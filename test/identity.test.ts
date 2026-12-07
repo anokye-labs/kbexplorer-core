@@ -37,6 +37,11 @@ describe('slugify', () => {
   it('clamps to 80 chars', () => {
     expect(slugify('a'.repeat(200))).toHaveLength(80);
   });
+
+  it('trims long runs of separators', () => {
+    expect(slugify('-'.repeat(100_000))).toBe('unknown');
+    expect(slugify(`${'-'.repeat(100_000)}x${'-'.repeat(100_000)}`)).toBe('x');
+  });
 });
 
 describe('normalizeType', () => {
