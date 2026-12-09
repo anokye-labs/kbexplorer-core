@@ -36,7 +36,7 @@
     "prepare": "npm run build"
   },
   "devDependencies": {
-    "@vitest/coverage-v8": "^4.1.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "oxlint": "^1.96.0",
     "tsup": "^8.5.0",
     "typescript": "^5.7.2",
