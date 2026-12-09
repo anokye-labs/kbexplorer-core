@@ -30,10 +30,14 @@
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit",
+    "lint": "oxlint",
     "test": "vitest run",
+    "coverage": "vitest run --coverage",
     "prepare": "npm run build"
   },
   "devDependencies": {
+    "@vitest/coverage-v8": "^4.1.12",
+    "oxlint": "^1.96.0",
     "tsup": "^8.5.0",
     "typescript": "^5.7.2",
     "vitest": "^4.1.9"
