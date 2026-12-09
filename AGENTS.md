@@ -34,10 +34,25 @@ TypeScript, built with `tsup` (ESM + CJS + `.d.ts`), tested with `vitest`.
 
 ```bash
 npm ci
+npm run lint        # oxlint
 npm run typecheck   # tsc --noEmit
 npm run build       # tsup -> dist/
 npm test            # vitest run
+npm run coverage    # vitest run --coverage, enforces the floors below
 ```
+
+## Quality bar
+
+CI (`ci.yml`, job `test`) runs these, and all must pass before you push:
+`npm run lint`, `npm run typecheck`, `npm run coverage`, `npm run build`.
+
+- Coverage floors (set in `vitest.config.ts`, measured on `main`): statements 96%,
+  branches 88%, functions 100%, lines 98%. `src/jsonld.ts` and `src/source.ts`
+  are pinned at 100%.
+- Never lower a threshold. Raise it when coverage rises. No coverage-ignore
+  comments; remove unreachable code instead.
+- Behavior changes start with a failing test that names the behavior, written
+  before the code.
 
 ## Compatibility
 
