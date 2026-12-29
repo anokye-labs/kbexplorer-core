@@ -9,18 +9,6 @@ types/interfaces/fields) are minor releases; renames or removals are breaking.
 
 ## [Unreleased]
 
-### Security
-
-- **`coerceAccessLabel` fails closed on an unreadable label** (#101). A value that
-  is present but can't be read, such as `access: [restricted]`, `access: true` or
-  a misspelled `clasification:` key, now yields `classification: 'unknown'`, which
-  the default policy withholds. It used to yield `undefined`, so the document was
-  shown. Non-record objects and blocks containing only unreadable nonblank fields
-  are also withheld. Absent and blank values (`access:`, `''`, `{}`) are still unlabeled.
-  `normalizeAccessLabel` is unchanged; use `coerceAccessLabel` for authored input.
-- **A label named after an inherited property, such as `constructor`, is
-  withheld** like any other unrecognized label (#101).
-
 ### Fixed
 
 These fixes change some generated ids. Regenerate stored graphs and derived
