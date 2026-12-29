@@ -38,6 +38,36 @@ describe('slugify', () => {
     expect(slugify('a'.repeat(200))).toHaveLength(80);
   });
 
+  it('keeps names without Latin characters distinct', () => {
+    const slugs = ['山田太郎', '佐藤花子', 'Иван', '🚀', '🔥'].map(slugify);
+    expect(new Set(slugs).size).toBe(slugs.length);
+    for (const slug of slugs) expect(slug).toMatch(/^id-[a-z0-9]{11}$/);
+    // Pinned: a change here changes every id already minted from such a name.
+    expect(slugify('山田太郎')).toBe('id-0dp0sjh7u82');
+  });
+
+  it('gives equivalent spellings of a non-Latin name one slug', () => {
+    expect(slugify(' ИВАН  Петров ')).toBe(slugify('иван-петров'));
+    expect(slugify('が')).toBe(slugify('\u304b\u3099'));
+  });
+
+  it('keeps long names that differ only after the cut distinct', () => {
+    const stem = 'Quarterly planning review of the platform reliability and incident response programme for';
+    const [europe, asia] = [slugify(`${stem} Europe`), slugify(`${stem} Asia`)];
+    expect(europe).not.toBe(asia);
+    for (const slug of [europe, asia]) {
+      expect(slug.length).toBeLessThanOrEqual(80);
+      expect(slug).toMatch(/^quarterly-planning-review-[a-z0-9-]+[a-z0-9]$/);
+    }
+  });
+
+  it('is idempotent, including when the cut lands on a separator', () => {
+    for (const input of ['山田太郎', 'a'.repeat(200), `${'a'.repeat(67)} ${'b'.repeat(40)}`, 'x'.repeat(80)]) {
+      expect(slugify(slugify(input))).toBe(slugify(input));
+    }
+    expect(slugify('x'.repeat(80))).toBe('x'.repeat(80));
+  });
+
   it('trims long runs of separators', () => {
     expect(slugify('-'.repeat(100_000))).toBe('unknown');
     expect(slugify(`${'-'.repeat(100_000)}x${'-'.repeat(100_000)}`)).toBe('x');
@@ -47,6 +77,7 @@ describe('slugify', () => {
 describe('normalizeType', () => {
   it('maps an unknown/empty type to the open "entity" key', () => {
     expect(normalizeType('')).toBe('entity');
+    expect(normalizeType('人物')).toBe('entity');
     expect(normalizeType('Person')).toBe('person');
   });
 });

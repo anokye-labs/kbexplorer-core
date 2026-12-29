@@ -20,6 +20,20 @@ types/interfaces/fields) are minor releases; renames or removals are breaking.
 - **A label named after an inherited property, such as `constructor`, is
   withheld** like any other unrecognized label (#101).
 
+### Fixed
+
+These fixes change some generated ids. Regenerate stored graphs and derived
+artifacts after upgrading.
+
+- **`mapRelation` accepts underscores** (#102). `reports_to`, `member_of`,
+  `managed_by` and `derived_from` used to fall back to `structural`. An edge id
+  that contains the relation changes with it. A label such as `constructor` now
+  maps to `structural` instead of returning an inherited function.
+- **`slugify` no longer gives different names the same slug** when it has to drop
+  the whole name or cut it (anokye-labs/kbexplorer-cli#345). A name with no Latin
+  letters or digits becomes `id-<hash>` instead of `unknown`, and a slug longer
+  than 80 characters ends in a hash. Other slugs are unchanged.
+
 ## [0.6.0] - 2026-07-11
 
 Render-contribution contract (A1 of anokye-labs/kbexplorer#130) — additive,

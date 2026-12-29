@@ -72,7 +72,8 @@ export function isKnownRelation(value: unknown): value is KnownRelation {
  *
  * `relation` is always a member of {@link KNOWN_RELATIONS}; `raw` preserves the
  * normalized input so callers can keep the original phrasing alongside the
- * canonical relation. Unknown labels resolve to `'structural'`.
+ * canonical relation. Unknown labels resolve to `'structural'`. Spaces,
+ * underscores and hyphens are equivalent: `reports_to` is `reports-to`.
  *
  * Note on the two `raw` notions: this returned `raw` is **always** populated
  * (it echoes the normalized input even for in-taxonomy labels, defaulting to
@@ -84,7 +85,10 @@ export function isKnownRelation(value: unknown): value is KnownRelation {
  */
 export function mapRelation(raw: unknown): { relation: KnownRelation; raw: string } {
   const key = String(raw ?? '').trim().toLowerCase();
-  if (isKnownRelation(key)) return { relation: key, raw: key };
-  const mapped = RELATION_SYNONYMS[key] ?? RELATION_SYNONYMS[key.replace(/\s+/g, '-')];
-  return { relation: mapped ?? 'structural', raw: key || 'structural' };
+  const hyphenated = key.replace(/[\s_]+/g, '-');
+  if (isKnownRelation(hyphenated)) return { relation: hyphenated, raw: key };
+  // `Object.hasOwn`: a label such as `constructor` must not find an inherited member.
+  const match = [key, hyphenated].find((label) => Object.hasOwn(RELATION_SYNONYMS, label));
+  const relation = match === undefined ? undefined : RELATION_SYNONYMS[match];
+  return { relation: relation ?? 'structural', raw: key || 'structural' };
 }

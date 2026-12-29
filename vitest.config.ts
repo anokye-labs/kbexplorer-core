@@ -16,7 +16,7 @@ export default defineConfig({
       // Floors measured on main. Never lower them; raise them when coverage rises.
       thresholds: {
         statements: 97,
-        branches: 90,
+        branches: 91,
         functions: 100,
         lines: 98,
         'src/jsonld.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
