@@ -45,9 +45,42 @@ describe('coerceAccessLabel', () => {
     });
   });
 
-  it('returns undefined for empty or unsupported values', () => {
-    expect(coerceAccessLabel('   ')).toBeUndefined();
-    expect(coerceAccessLabel(42)).toBeUndefined();
+  it.each([[undefined], [null], [''], ['   '], [{}], [[]], [{ classification: ' ' }], [{ visibility: null }]])(
+    'treats %j as unlabeled, because nothing was written',
+    (raw) => {
+      expect(coerceAccessLabel(raw)).toBeUndefined();
+    },
+  );
+
+  it.each([
+    [['restricted']],
+    [true],
+    [42],
+    [{ classification: ['restricted'] }],
+    [{ clasification: 'restricted' }],
+    [{ clasification: 'restricted', visibility: 'internal' }],
+    [{ clasification: 'restricted', labels: ['pii'] }],
+    [{ classification: { level: 'restricted' }, visibility: 'public' }],
+    [{ classification: 'public', visibility: ['private'] }],
+  ])('withholds the unreadable label %j', (raw) => {
+    expect(isExcludedByDefault(coerceAccessLabel(raw))).toBe(true);
+  });
+
+  it('keeps the readable fields of a partly unreadable label', () => {
+    expect(coerceAccessLabel({ classification: ['restricted'], labels: ['pii'] })).toEqual({
+      classification: 'unknown',
+      labels: ['pii'],
+    });
+  });
+
+  it('ignores an extra key when the classification is readable', () => {
+    expect(coerceAccessLabel({ classification: 'internal', note: 'reviewed' })).toEqual({
+      classification: 'internal',
+    });
+  });
+
+  it('does not withhold a label that only carries tags', () => {
+    expect(isExcludedByDefault(coerceAccessLabel({ labels: ['pii'] }))).toBe(false);
   });
 });
 
@@ -87,6 +120,9 @@ describe('isExcludedByDefault', () => {
   it('fail-closes on bespoke classifications and visibilities', () => {
     expect(isExcludedByDefault({ classification: 'top-secret' })).toBe(true);
     expect(isExcludedByDefault({ visibility: 'need-to-know' })).toBe(true);
+    // Names inherited from Object.prototype are not known tiers.
+    expect(isExcludedByDefault({ classification: 'constructor' })).toBe(true);
+    expect(isExcludedByDefault({ visibility: 'toString' })).toBe(true);
   });
 
   it('lets explicit config overrides widen or narrow the exclusion set', () => {

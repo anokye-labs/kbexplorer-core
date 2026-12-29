@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Because this package is a shared **contract**, additive changes (new exported
 types/interfaces/fields) are minor releases; renames or removals are breaking.
 
+## [Unreleased]
+
+### Security
+
+- **`coerceAccessLabel` fails closed on an unreadable label** (#101). A value that
+  is present but can't be read, such as `access: [restricted]`, `access: true` or
+  a misspelled `clasification:` key, now yields `classification: 'unknown'`, which
+  the default policy withholds. It used to yield `undefined`, so the document was
+  shown. Absent and blank values (`access:`, `''`, `{}`) are still unlabeled.
+  `normalizeAccessLabel` is unchanged; use `coerceAccessLabel` for authored input.
+- **A label named after an inherited property, such as `constructor`, is
+  withheld** like any other unrecognized label (#101).
+
 ## [0.6.0] - 2026-07-11
 
 Render-contribution contract (A1 of anokye-labs/kbexplorer#130) — additive,

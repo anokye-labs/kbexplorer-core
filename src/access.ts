@@ -42,8 +42,10 @@ export type AccessVisibility =
 /**
  * A label-only access descriptor on a node or edge.
  *
- * Every field is optional and additive; an absent label means "unlabeled" (the
- * host applies its default-safe boundary). The label carries **no** access-
+ * Every field is optional and additive. An absent label means "unlabeled", and
+ * the default policy shows unlabeled resources ({@link isExcludedByAccess}
+ * returns `false`). A label that is present but unreadable is different: see
+ * {@link coerceAccessLabel}. The label carries **no** access-
  * control logic — it never names who may read, only how the resource is
  * classified and where its governing policy lives.
  */
@@ -133,7 +135,8 @@ function isTokenExcluded(
 ): boolean {
   const normalizedToken = normalizeToken(token);
   if (normalizedToken == null) return false;
-  if (!(normalizedToken in lattice)) return true;
+  // `Object.hasOwn`, not `in`: a label named `constructor` is not a known tier.
+  if (!Object.hasOwn(lattice, normalizedToken)) return true;
   return excluded.some((candidate) => normalizeToken(candidate) === normalizedToken);
 }
 
@@ -144,6 +147,9 @@ function isTokenExcluded(
  * signal). Empty strings, whitespace, and garbage are dropped. Labels are
  * trimmed, deduped, and sorted; `sourcePolicyRef` is preserved when it is a
  * non-empty plain object.
+ *
+ * This only cleans a value; it can't report that something was dropped. To read
+ * an authored value, use {@link coerceAccessLabel}, which fails closed.
  */
 export function normalizeAccessLabel(raw: unknown): AccessLabel | undefined {
   if (!isPlainObject(raw)) return undefined;
@@ -173,16 +179,49 @@ export function normalizeAccessLabel(raw: unknown): AccessLabel | undefined {
   return Object.keys(out).length > 0 ? (out as AccessLabel) : undefined;
 }
 
+const ACCESS_LABEL_KEYS: ReadonlySet<string> = new Set([
+  'classification',
+  'visibility',
+  'labels',
+  'sourcePolicyRef',
+] satisfies (keyof KBAccessLabel)[]);
+
+/** Nothing was written: absent, a blank string, or an empty list or map. */
+function isBlank(value: unknown): boolean {
+  if (value === undefined || value === null) return true;
+  if (typeof value === 'string') return value.trim() === '';
+  return typeof value === 'object' && Object.keys(value).length === 0;
+}
+
 /**
- * Coerce a scalar or object access value into a canonical label.
+ * Coerce an authored access value into a canonical label, failing closed.
  *
- * Bare strings are interpreted as a classification shorthand,
- * matching the CLI's frontmatter behavior.
+ * A bare string is shorthand for a classification, matching the CLI's
+ * frontmatter behavior. `undefined` means nothing was written (absent, blank, or
+ * an empty map), so the resource is unlabeled.
+ *
+ * Anything else that can't be read becomes `'unknown'`, which the default policy
+ * withholds, so a YAML mistake never publishes a document its author marked:
+ *  - a value of the wrong shape, such as `[restricted]` or `true`;
+ *  - a `classification` or `visibility` that isn't a string;
+ *  - an unrecognized key with no readable classification beside it, which is
+ *    most likely a misspelled `classification`.
  */
 export function coerceAccessLabel(raw: unknown): AccessLabel | undefined {
+  if (isBlank(raw)) return undefined;
   const scalar = trimmedString(raw);
-  if (scalar) return normalizeAccessLabel({ classification: scalar });
-  return normalizeAccessLabel(raw);
+  if (scalar) return { classification: scalar };
+  if (!isPlainObject(raw)) return { classification: 'unknown' };
+
+  const label: AccessLabel = { ...normalizeAccessLabel(raw) };
+  const hasUnrecognizedKey = Object.keys(raw).some(
+    (key) => !ACCESS_LABEL_KEYS.has(key) && !isBlank(raw[key]),
+  );
+  if (!label.classification && (!isBlank(raw.classification) || hasUnrecognizedKey)) {
+    label.classification = 'unknown';
+  }
+  if (!label.visibility && !isBlank(raw.visibility)) label.visibility = 'unknown';
+  return Object.keys(label).length > 0 ? label : undefined;
 }
 
 /**
