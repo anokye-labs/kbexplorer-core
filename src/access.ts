@@ -186,11 +186,18 @@ const ACCESS_LABEL_KEYS: ReadonlySet<string> = new Set([
   'sourcePolicyRef',
 ] satisfies (keyof KBAccessLabel)[]);
 
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  if (!isPlainObject(value)) return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
 /** Nothing was written: absent, a blank string, or an empty list or map. */
 function isBlank(value: unknown): boolean {
   if (value === undefined || value === null) return true;
   if (typeof value === 'string') return value.trim() === '';
-  return typeof value === 'object' && Object.keys(value).length === 0;
+  if (Array.isArray(value)) return value.length === 0;
+  return isPlainRecord(value) && Object.keys(value).length === 0;
 }
 
 /**
@@ -205,13 +212,14 @@ function isBlank(value: unknown): boolean {
  *  - a value of the wrong shape, such as `[restricted]` or `true`;
  *  - a `classification` or `visibility` that isn't a string;
  *  - an unrecognized key with no readable classification beside it, which is
- *    most likely a misspelled `classification`.
+ *    most likely a misspelled `classification`;
+ *  - an object whose nonblank fields are all unreadable.
  */
 export function coerceAccessLabel(raw: unknown): AccessLabel | undefined {
   if (isBlank(raw)) return undefined;
   const scalar = trimmedString(raw);
   if (scalar) return { classification: scalar };
-  if (!isPlainObject(raw)) return { classification: 'unknown' };
+  if (!isPlainRecord(raw)) return { classification: 'unknown' };
 
   const label: AccessLabel = { ...normalizeAccessLabel(raw) };
   const hasUnrecognizedKey = Object.keys(raw).some(
@@ -221,6 +229,9 @@ export function coerceAccessLabel(raw: unknown): AccessLabel | undefined {
     label.classification = 'unknown';
   }
   if (!label.visibility && !isBlank(raw.visibility)) label.visibility = 'unknown';
+  if (Object.keys(label).length === 0 && Object.values(raw).some((value) => !isBlank(value))) {
+    label.classification = 'unknown';
+  }
   return Object.keys(label).length > 0 ? label : undefined;
 }
 

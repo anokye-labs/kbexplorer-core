@@ -51,6 +51,15 @@ describe('slugify', () => {
     expect(slugify('が')).toBe(slugify('\u304b\u3099'));
   });
 
+  it('preserves non-Latin combining marks in hashed names', () => {
+    expect(slugify('и')).not.toBe(slugify('й'));
+    expect(slugify('όρος')).not.toBe(slugify('ορός'));
+    expect(slugify('й')).toBe(slugify('и\u0306'));
+    expect(slugify('όρος')).toBe(slugify('ο\u0301ρος'));
+    expect(slugify(`${'a'.repeat(81)} й`)).not.toBe(slugify(`${'a'.repeat(81)} и`));
+    expect(slugify(`${'a'.repeat(81)} café`)).toBe(slugify(`${'a'.repeat(81)} cafe`));
+  });
+
   it('keeps long names that differ only after the cut distinct', () => {
     const stem = 'Quarterly planning review of the platform reliability and incident response programme for';
     const [europe, asia] = [slugify(`${stem} Europe`), slugify(`${stem} Asia`)];

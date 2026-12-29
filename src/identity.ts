@@ -98,12 +98,15 @@ function shortHash(text: string): string {
  * so `C++` and `C#` are both `c`; callers that merge by slug should report it.
  */
 export function slugify(input: unknown): string {
-  const folded = foldText(input);
+  const text = String(input ?? '');
+  const folded = foldText(text);
   const slug = toAsciiSlug(folded);
   if (slug && slug.length <= MAX_SLUG_LENGTH) return slug;
 
   // Separators don't distinguish names, so they don't affect the hash either.
-  const identifying = folded.replace(/[^\p{L}\p{M}\p{N}\p{S}]+/gu, '-').replace(/^-|-$/g, '');
+  const identifying = text.normalize('NFKD').toLowerCase()
+    .replace(/(\p{Script=Latin})[\u0300-\u036f]+/gu, '$1')
+    .replace(/[^\p{L}\p{M}\p{N}\p{S}]+/gu, '-').replace(/^-|-$/g, '');
   if (!identifying) return 'unknown';
   const hash = shortHash(identifying);
   if (!slug) return `id-${hash}`;

@@ -15,7 +15,8 @@ types/interfaces/fields) are minor releases; renames or removals are breaking.
   is present but can't be read, such as `access: [restricted]`, `access: true` or
   a misspelled `clasification:` key, now yields `classification: 'unknown'`, which
   the default policy withholds. It used to yield `undefined`, so the document was
-  shown. Absent and blank values (`access:`, `''`, `{}`) are still unlabeled.
+  shown. Non-record objects and blocks containing only unreadable nonblank fields
+  are also withheld. Absent and blank values (`access:`, `''`, `{}`) are still unlabeled.
   `normalizeAccessLabel` is unchanged; use `coerceAccessLabel` for authored input.
 - **A label named after an inherited property, such as `constructor`, is
   withheld** like any other unrecognized label (#101).
@@ -32,7 +33,8 @@ artifacts after upgrading.
 - **`slugify` no longer gives different names the same slug** when it has to drop
   the whole name or cut it (anokye-labs/kbexplorer-cli#345). A name with no Latin
   letters or digits becomes `id-<hash>` instead of `unknown`, and a slug longer
-  than 80 characters ends in a hash. Other slugs are unchanged.
+  than 80 characters ends in a hash. Hashes preserve non-Latin combining marks;
+  other slugs are unchanged.
 
 ## [0.6.0] - 2026-07-11
 

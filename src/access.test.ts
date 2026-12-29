@@ -56,6 +56,12 @@ describe('coerceAccessLabel', () => {
     [['restricted']],
     [true],
     [42],
+    [new Date('2026-01-01')],
+    [{ classification: new Date('2026-01-01') }],
+    [{ visibility: new Date('2026-01-01') }],
+    [{ labels: 'restricted' }],
+    [{ sourcePolicyRef: true }],
+    [{ labels: [' ', 42] }],
     [{ classification: ['restricted'] }],
     [{ clasification: 'restricted' }],
     [{ clasification: 'restricted', visibility: 'internal' }],
@@ -81,6 +87,11 @@ describe('coerceAccessLabel', () => {
 
   it('does not withhold a label that only carries tags', () => {
     expect(isExcludedByDefault(coerceAccessLabel({ labels: ['pii'] }))).toBe(false);
+  });
+
+  it('keeps blank-only fields unlabeled', () => {
+    expect(coerceAccessLabel({ labels: [], sourcePolicyRef: {} })).toBeUndefined();
+    expect(coerceAccessLabel(Object.create(null))).toBeUndefined();
   });
 });
 
