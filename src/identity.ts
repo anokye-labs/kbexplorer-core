@@ -50,26 +50,76 @@ export interface ParsedAddress {
   body: string;
 }
 
-/**
- * Lowercase, ASCII-fold (strip combining marks), and collapse to kebab-case.
- * Deterministic; clamps to 80 chars; empty input becomes `'unknown'`.
- */
-export function slugify(input: unknown): string {
-  return (
-    String(input ?? '')
-      .normalize('NFKD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '')
-      .slice(0, 80) || 'unknown'
-  );
+/** Longest slug {@link slugify} returns. */
+const MAX_SLUG_LENGTH = 80;
+
+/** Fold case, compatibility forms and Latin accents, keeping other scripts. */
+function foldText(input: unknown): string {
+  return String(input ?? '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
 }
 
-/** Normalize an entity-kind into an open registry key (never path-derived). */
+/** Replace everything outside `a-z0-9` with single hyphens. May return `''`. */
+function toAsciiSlug(folded: string): string {
+  return folded.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+/**
+ * Short, stable, non-cryptographic hash (cyrb53) as 11 base-36 characters.
+ * Core has no dependencies and also runs in browsers, so `node:crypto` is out.
+ */
+function shortHash(text: string): string {
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ code, 2654435761);
+    h2 = Math.imul(h2 ^ code, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  const value = 4294967296 * (2097151 & h2) + (h1 >>> 0);
+  return value.toString(36).padStart(11, '0');
+}
+
+/**
+ * Lowercase, ASCII-fold (strip combining marks), and collapse to kebab-case.
+ * Deterministic and idempotent; at most 80 characters.
+ *
+ * A slug that would lose the whole input or its tail gets a short hash of the
+ * folded text, so different names stay different:
+ *  - no Latin letters or digits (`山田太郎`) → `id-<hash>`;
+ *  - longer than 80 characters → the slug cut short, then `-<hash>`.
+ *
+ * Input with nothing to identify it (empty, or only punctuation) becomes
+ * `'unknown'`. Characters dropped from an otherwise usable slug are not hashed,
+ * so `C++` and `C#` are both `c`; callers that merge by slug should report it.
+ */
+export function slugify(input: unknown): string {
+  const text = String(input ?? '');
+  const folded = foldText(text);
+  const slug = toAsciiSlug(folded);
+  if (slug && slug.length <= MAX_SLUG_LENGTH) return slug;
+
+  // Separators don't distinguish names, so they don't affect the hash either.
+  const identifying = text.normalize('NFKD').toLowerCase()
+    .replace(/(\p{Script=Latin})[\u0300-\u036f]+/gu, '$1')
+    .replace(/[^\p{L}\p{M}\p{N}\p{S}]+/gu, '-').replace(/^-|-$/g, '');
+  if (!identifying) return 'unknown';
+  const hash = shortHash(identifying);
+  if (!slug) return `id-${hash}`;
+  return `${slug.slice(0, MAX_SLUG_LENGTH - hash.length - 1).replace(/-$/, '')}-${hash}`;
+}
+
+/**
+ * Normalize an entity-kind into an open registry key (never path-derived). A
+ * kind with no Latin letters or digits falls back to `'entity'`.
+ */
 export function normalizeType(type: unknown): string {
-  const slug = slugify(type);
-  return slug === 'unknown' ? 'entity' : slug;
+  const slug = toAsciiSlug(foldText(type)) && slugify(type);
+  return !slug || slug === 'unknown' ? 'entity' : slug;
 }
 
 /**

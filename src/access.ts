@@ -42,8 +42,8 @@ export type AccessVisibility =
 /**
  * A label-only access descriptor on a node or edge.
  *
- * Every field is optional and additive; an absent label means "unlabeled" (the
- * host applies its default-safe boundary). The label carries **no** access-
+ * Every field is optional and additive; an absent label means "unlabeled", and
+ * unlabeled resources are shown. The label carries **no** access-
  * control logic — it never names who may read, only how the resource is
  * classified and where its governing policy lives.
  */

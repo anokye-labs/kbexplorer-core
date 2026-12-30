@@ -1,7 +1,46 @@
 import { describe, expect, it } from 'vitest';
 
 import { mapRelation } from '../src/index.js';
-import type { Connection, KBEdge } from '../src/index.js';
+import type { Connection, KBEdge, KnownEdgeType, KnownRelation } from '../src/index.js';
+
+describe('mapRelation label spelling', () => {
+  it.each([
+    ['reports_to', 'reports-to'],
+    ['Reports To', 'reports-to'],
+    ['member_of', 'staffs'],
+    ['managed_by', 'reports-to'],
+    ['derived_from', 'derived'],
+    ['part of', 'structural'],
+  ])('maps %s to %s', (label, relation) => {
+    expect(mapRelation(label)).toEqual({ relation, raw: label.toLowerCase() });
+  });
+
+  it.each(['constructor', 'toString', '__proto__'])(
+    'treats the inherited property name %s as an unknown label',
+    (label) => {
+      expect(mapRelation(label)).toEqual({ relation: 'structural', raw: label.toLowerCase() });
+    },
+  );
+
+  it('maps every built-in edge type to its expected relation', () => {
+    // A Record, so adding a KnownEdgeType fails to compile until it is listed.
+    const expected: Record<KnownEdgeType, KnownRelation> = {
+      contains: 'structural',
+      derived_from: 'derived',
+      imports: 'structural',
+      references: 'structural',
+      frontmatter: 'structural',
+      mentions: 'structural',
+      cross_references: 'structural',
+      modifies: 'structural',
+      closes: 'structural',
+      related: 'structural',
+    };
+    for (const [type, relation] of Object.entries(expected)) {
+      expect(mapRelation(type).relation, type).toBe(relation);
+    }
+  });
+});
 
 describe('relationRaw passthrough', () => {
   it('unknown relations resolve to structural, never a distinct "related"', () => {
