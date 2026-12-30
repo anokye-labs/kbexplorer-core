@@ -101,3 +101,6 @@ npm test           # vitest
 - **Libraries** (this package, @anokye-labs/kbexplorer-provider-rich-markdown, and future @anokye-labs/kbexplorer-engine) declare ngines.node: ">=20". Libraries set the floor for their consumers, so they must not require a *higher* Node version than any app that depends on them.
 - **Apps/CLIs** (kbexplorer-cli, kbexplorer-search, kbexplorer-template) may declare a higher floor (e.g. ">=22") but must never require a *lower* floor than any library they depend on.
 - Rationale: an inverted policy (library requiring a newer Node than its consumer) silently breaks consumers on older-but-still-supported runtimes. Keep the library floor at or below every consumer's floor.
+## Publishing
+
+Releases are staged to npm through `.github/workflows/publish.yml` using GitHub Actions OIDC Trusted Publishing (`npm stage publish --access public --provenance`) with no stored npm tokens. Pushing a `v*` tag matching `package.json` stages the package; it stays unpublished until a maintainer approves it on npmjs.com with two-factor authentication (2FA). Direct `npm publish` and token-based publishing are not used.
